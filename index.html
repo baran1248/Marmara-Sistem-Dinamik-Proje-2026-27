@@ -470,7 +470,7 @@
     </div>
 
     <details class="acc">
-      <summary>Hızlı Parça Listesi (16 Parça)</summary>
+      <summary>Hızlı Parça Listesi (17 Parça)</summary>
       <div class="acc-body">
         <div class="part-list" id="part-chips"></div>
       </div>
@@ -638,13 +638,22 @@ const PART_DB = {
     warn: "İKİ DİYOTTA DA GÜMÜŞ ŞERİT YUKARI (+12V) BAKACAK!"
   },
   bulk_caps: {
-    name: "2× 220 µF 35V + 2× 100 nF Filtre",
-    cat: "Güç Rayı Filtreleme",
+    name: "2× 220 µF 35V Elektrolitik",
+    cat: "Güç Rayı Filtreleme (Bulk)",
     color: "#2563eb",
-    role: "Motor kalkışında ±12V raylarının çökmesini engeller ve TL082'yi gürültüden korur.",
-    dims: "• 220 µF: <b>KUTUPLU!</b> Uzun (+), Beyaz şerit (−)<br/>• 100 nF ('104'): Kutupsuz seramik",
-    wiring: "• Üst 220 µF (Satır 7): (+) → <span class='pin-tag'>+12V</span>, (−) → <span class='pin-tag'>GND</span><br/>• Alt 220 µF (Satır 7): (+) → <span class='pin-tag'>GND</span>, (−) → <span class='pin-tag'>−12V</span>!<br/>• 100 nF: <span class='pin-tag'>c24→GND</span> & <span class='pin-tag'>h27→GND</span>",
-    warn: "ALT 220 µF: Beyaz şerit (−) kesinlikle −12V rayına gitmeli!"
+    role: "Motor kalkışında çekilen ani akım darbelerinde ±12V raylarının çökmesini engeller.",
+    dims: "• Mavi silindir gövde, <b>KUTUPLU!</b> Uzun bacak (+), Beyaz şeritli kısa bacak (−).",
+    wiring: "• Üst 220 µF (Satır 7): (+) → <span class='pin-tag'>+12V</span>, Beyaz şerit (−) → <span class='pin-tag'>GND</span><br/>• Alt 220 µF (Satır 7): (+) → <span class='pin-tag'>GND</span>, Beyaz şerit (−) → <span class='pin-tag'>−12V</span>!",
+    warn: "ALT 220 µF: 0V (GND), −12V'dan pozitiftir! Beyaz şerit (−) kesinlikle −12V rayına gitmeli!"
+  },
+  cer_caps: {
+    name: "2× 100 nF Seramik Kondansatör ('104')",
+    cat: "TL082 Besleme Filtresi (Decoupling)",
+    color: "#f59e0b",
+    role: "TL082CN çipinin +12V (Pin 8) ve −12V (Pin 4) besleme bacaklarındaki yüksek frekanslı gürültüyü bastırır. (3. adet 100 nF ise N20 motor kulakçıklarına lehimlenir.)",
+    dims: "• Sarı/turuncu mercimek kılıf, üzerinde <b>'104'</b> yazar — <b>KUTUPSUZDUR</b> (+/− yönü fark etmez).",
+    wiring: "• Üst 100 nF (Pin 8): <span class='pin-tag'>c24 ↔ Üst Mavi (GND)</span><br/>• Alt 100 nF (Pin 4): <span class='pin-tag'>h27 ↔ Alt Mavi (GND)</span>",
+    warn: "Çipe olabildiğince yakın (tam 24. ve 27. satırlarda) takılmalıdır."
   },
   breadboard: {
     name: "830-Pin Breadboard (30. Satır Kesintili)",
@@ -1277,7 +1286,7 @@ for (const [r, c1, c2] of [[24, "c", "TOP-"], [27, "h", "BOT-"]]) {
     cerGrp.add(leg);
     addLeadRing(cerGrp, pt);
   }
-  tagPart(cerGrp, "bulk_caps", 2); bbRoot.add(cerGrp);
+  tagPart(cerGrp, "cer_caps", 2); bbRoot.add(cerGrp);
 }
 
 // Step 3: 3x 10 kOhm
@@ -1548,9 +1557,10 @@ const PART_FOCUS = {
   coupler:      { look: [-110, 24, 12],                            off: [24, 20, 44],  exp: [0, 14, 0] },
   n20_motor:    { look: [-146, 24, 12],                            off: [-36, 22, 37], exp: [-24, 0, 0] },
   pot_fb:       { look: [-89, 20, 12],                             off: [30, 18, 46],  exp: [24, 0, 0] },
-  pd_bank:      { look: [48 + (15 - 30) * PITCH, 13, 0],           off: [10, 34, 46],  exp: [0, 0, 0] },
+  pd_bank:      { look: [48 + (15 - 30) * PITCH, 13, 0],           off: [10, 38, 52],  exp: [0, 0, 0] },
   diodes:       { look: [48 + (44 - 30) * PITCH, 12, 0],           off: [14, 34, 50],  exp: [0, 0, 0] },
-  bulk_caps:    { look: [48 + (7 - 30) * PITCH, 14, 0],            off: [12, 36, 48],  exp: [0, 0, 0] },
+  bulk_caps:    { look: [48 + (7 - 30) * PITCH, 14, 0],            off: [-16, 36, 56], exp: [0, 0, 0] },
+  cer_caps:     { look: [48 + (25.5 - 30) * PITCH, 13, 0],         off: [8, 34, 48],   exp: [0, 0, 0] },
   protractor:   { look: [-98, 24, 12],                             off: [34, 22, 54],  exp: [0, 22, 0] },
   clamp_caps:   { look: [-108, 30, 12],                            off: [32, 38, 58],  exp: [0, 26, 0] },
   bracket_base: { look: [-108, 16, 12],                            off: [44, 44, 88],  exp: [0, 0, 0] },
@@ -1722,11 +1732,11 @@ document.getElementById("sl-step").addEventListener("input", e => {
 // Toggleable 3D Floating Part Labels (step-aware & explode-tracked!)
 const CALLOUTS = [
   { id: "n20_motor", step: 5, text: "N20 12V Motor",     pos: new THREE.Vector3(-145, 35, 12), exp: new THREE.Vector3(-24, 0, 0) },
-  { id: "coupler",   step: 1, text: "Kuplör + İbre",     pos: new THREE.Vector3(-111, 41, 12), exp: new THREE.Vector3(0, 14, 0) },
-  { id: "pot_fb",    step: 6, text: "POT_FB (Feedback)", pos: new THREE.Vector3(-88, 36, 12),  exp: new THREE.Vector3(24, 0, 0) },
-  { id: "pot_sp",    step: 6, text: "POT_SP (Hedef)",    pos: new THREE.Vector3(48 + (7 - 30) * PITCH, 36, BB_Z["h"]),  exp: new THREE.Vector3(0, 0, 0) },
-  { id: "pot_gain",  step: 6, text: "POT_GAIN (Kp)",     pos: new THREE.Vector3(48 + (21 - 30) * PITCH, 36, BB_Z["b"]), exp: new THREE.Vector3(0, 0, 0) },
-  { id: "pd_bank",   step: 7, text: "5× 470nF (PD)",     pos: new THREE.Vector3(48 + (12.5 - 30) * PITCH, 26, -18), exp: new THREE.Vector3(0, 0, 0) },
+  { id: "coupler",   step: 1, text: "Kuplör + İbre",     pos: new THREE.Vector3(-114, 44, 12), exp: new THREE.Vector3(0, 14, 0) },
+  { id: "pot_fb",    step: 6, text: "POT_FB (Feedback)", pos: new THREE.Vector3(-82, 34, 16),  exp: new THREE.Vector3(24, 0, 0) },
+  { id: "pot_sp",    step: 6, text: "POT_SP (Hedef)",    pos: new THREE.Vector3(48 + (4 - 30) * PITCH, 32, 16),  exp: new THREE.Vector3(0, 0, 0) },
+  { id: "pot_gain",  step: 6, text: "POT_GAIN (Kp)",     pos: new THREE.Vector3(48 + (24 - 30) * PITCH, 38, BB_Z["b"]), exp: new THREE.Vector3(0, 0, 0) },
+  { id: "pd_bank",   step: 7, text: "5× 470nF (PD)",     pos: new THREE.Vector3(48 + (9 - 30) * PITCH, 33, -18), exp: new THREE.Vector3(0, 0, 0) },
   { id: "tl082",     step: 2, text: "TL082CN",           pos: new THREE.Vector3(48 + (25.5 - 30) * PITCH, 18, 4),   exp: new THREE.Vector3(0, 0, 0) },
   { id: "bd139",     step: 4, text: "BD139 (NPN)",       pos: new THREE.Vector3(48 + (37 - 30) * PITCH, 30, -14),   exp: new THREE.Vector3(0, 0, 0) },
   { id: "bd140",     step: 4, text: "BD140 (PNP)",       pos: new THREE.Vector3(48 + (37 - 30) * PITCH, 26, 14),    exp: new THREE.Vector3(0, 0, 0) },
