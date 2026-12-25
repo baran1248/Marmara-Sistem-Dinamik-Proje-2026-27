@@ -2,17 +2,25 @@
 (() => {
   'use strict';
 
-  const THEME_KEY = 'me3021_bom_theme';
+  const THEME_KEY = 'me3021_bom_theme_v2';
   const state = {
     catalog: null,
-    mode: 'global',        // 'global' | 'single' | 'parts_only'
-    qtyMode: 'min',        // 'min' | 'rec'
-    maxTier: 2,            // 0 | 1 | 2
-    focusedStoreId: null,  // Tek mağaza karşılaştırmadan seçilen mağaza
-    storeCfg: {},          // { storeId: { enabled, shipping_tl, free_shipping_tl } }
-    overrides: {},         // { slotId: "store_id:product_id" }
+    topology: 'handout_l272', // 'handout_l272' | 'alt_pushpull'
+    mode: 'global',           // 'global' | 'single' | 'parts_only'
+    qtyMode: 'min',           // 'min' | 'rec'
+    maxTier: 2,               // 0 | 1 | 2
+    focusedStoreId: null,     // Tek mağaza karşılaştırmadan seçilen mağaza
+    storeCfg: {},             // { storeId: { enabled, shipping_tl, free_shipping_tl } }
+    overrides: {},            // { slotId: "store_id:product_id" }
     activePlan: null,
   };
+
+  function getActiveSlots() {
+    if (!state.catalog) return [];
+    return state.catalog.slots.filter(
+      (s) => !s.topology || s.topology === 'shared' || s.topology === state.topology
+    );
+  }
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -40,12 +48,12 @@
     showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
   }
 
-  /* Tema (modern-web-guidance: dark-mode) */
+  /* Tema (modern-web-guidance: dark-mode, default light) */
   function initTheme() {
-    const saved = localStorage.getItem(THEME_KEY) || 'dark';
+    const saved = localStorage.getItem(THEME_KEY) || 'light';
     applyTheme(saved);
     $('#btn-theme').addEventListener('click', () => {
-      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       localStorage.setItem(THEME_KEY, next);
       applyTheme(next);
     });
@@ -54,9 +62,9 @@
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     const btn = $('#btn-theme');
-    if (btn) btn.textContent = theme === 'light' ? '🌙' : '☀️';
+    if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
     const meta = $('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f6fb' : '#080d1a');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#080d1a' : '#f4f6fb');
   }
 
   /* Dialog closedby fallback (Safari / eski tarayıcılar) */
@@ -126,7 +134,8 @@
     let found = 0;
     let altCount = 0;
 
-    for (const slot of state.catalog.slots) {
+    const activeSlots = getActiveSlots();
+    for (const slot of activeSlots) {
       const ovKey = state.overrides[slot.id];
       if (ovKey && offerIndex.has(ovKey)) {
         const o = offerIndex.get(ovKey);
@@ -169,7 +178,7 @@
     return {
       storeIds,
       found,
-      totalSlots: state.catalog.slots.length,
+      totalSlots: activeSlots.length,
       partsTotal: Number(partsTotal.toFixed(2)),
       shippingTotal: Number(shippingTotal.toFixed(2)),
       grandTotal: Number((partsTotal + shippingTotal).toFixed(2)),
@@ -331,26 +340,42 @@
       btn.addEventListener('click', () => {
         state.mode = 'single';
         state.focusedStoreId = btn.dataset.pickStore;
-        $$('.tab-btn').forEach((t) => t.classList.toggle('active', t.dataset.mode === 'single'));
+        $$('[data-mode]').forEach((t) => t.classList.toggle('active', t.dataset.mode === 'single'));
         renderAll();
       });
     });
 
+    // Topoloji karşılaştırma notu
+    const topoNote = $('#topo-compare-note');
+    const sp = state.catalog.summary_plans || {};
+    if (topoNote && sp.handout_global_min_tier2 && sp.pushpull_global_min_tier2) {
+      const hoT = sp.handout_global_min_tier2.grand_total_tl;
+      const ppT = sp.pushpull_global_min_tier2.grand_total_tl;
+      const diff = hoT - ppT;
+      topoNote.textContent = state.topology === 'handout_l272'
+        ? `🏛️ ME3021 Project Handout.pdf orijinal şeması (TL081 + L272M): ~${fmtTL(hoT)} · Push-Pull alternatifiyle fark: ${diff >= 0 ? fmtTL(diff) + ' daha ucuz' : fmtTL(-diff) + ' daha pahalı'}.`
+        : `⚡ Handout'taki L272M yerine Push-Pull (TL082 + BD139/BD140) alternatifi aktif — bizim sipariş ettiğimiz sistem. Orijinal L272M devresine göre ~${diff >= 0 ? fmtTL(diff) + ' tasarruf' : fmtTL(-diff) + ' fark'}.`;
+    }
+
     // Ana BOM Tablosu
     const tbody = $('#bom-tbody');
-    tbody.innerHTML = state.catalog.slots.map((slot) => {
+    tbody.innerHTML = getActiveSlots().map((slot, idx) => {
+      const rowNo = idx + 1;
       const o = active.chosen[slot.id];
       const allCount = (state.catalog.offers_by_slot[slot.id] || []).length;
       const isManual = Boolean(state.overrides[slot.id]);
+      const handoutLink = slot.handout_url
+        ? `<div style="margin-top:4px;"><a href="${esc(slot.handout_url)}" target="_blank" rel="noopener" style="font-size:0.72rem;">📄 Handout Linki ↗</a></div>`
+        : '';
 
       if (!o) {
         return `
           <tr class="is-missing">
             <th scope="row">
-              <span class="part-order">${String(slot.order).padStart(2, '0')}</span>${esc(slot.name_tr)}
+              <span class="part-order">${String(rowNo).padStart(2, '0')}</span>${esc(slot.name_tr)}
               <span class="part-role">${esc(slot.role_tr)}</span>
             </th>
-            <td class="orig-spec">${esc(slot.original_spec)}</td>
+            <td class="orig-spec">${esc(slot.original_spec)}${handoutLink}</td>
             <td><span class="status-badge warn">❌ Stokta eşleşme yok</span></td>
             <td><span class="status-badge warn">Eksik</span></td>
             <td>—</td>
@@ -384,10 +409,10 @@
       return `
         <tr class="${o.is_alternative ? 'is-alt' : ''}">
           <th scope="row">
-            <span class="part-order">${String(slot.order).padStart(2, '0')}</span>${esc(slot.name_tr)}
+            <span class="part-order">${String(rowNo).padStart(2, '0')}</span>${esc(slot.name_tr)}
             <span class="part-role">${esc(slot.role_tr)}</span>
           </th>
-          <td class="orig-spec">${esc(slot.original_spec)}</td>
+          <td class="orig-spec">${esc(slot.original_spec)}${handoutLink}</td>
           <td>
             <a class="prod-title" href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.name)}</a>
             <div class="prod-meta">
@@ -422,7 +447,7 @@
 
   function renderAltGuide(active) {
     const wrap = $('#alt-guide-list');
-    const alts = state.catalog.slots
+    const alts = getActiveSlots()
       .map((slot) => ({ slot, offer: active.chosen[slot.id] }))
       .filter(({ offer }) => offer && offer.is_alternative);
 
@@ -451,7 +476,8 @@
     const pR1 = pickParams('r_10k');
     const pRs = pickParams('r_2k2');
     const pCd = pickParams('cd_cap');
-    const pOp = pickParams('opamp');
+    const pOp = state.topology === 'handout_l272' ? pickParams('opamp_s1') : pickParams('pp_opamp');
+    const pDrv = state.topology === 'handout_l272' ? pickParams('power_opamp') : pickParams('pp_npn');
 
     const motorRpm = pMotor.motor_rpm ?? 120;
     const potTravel = pPot.pot_travel_deg ?? 280;
@@ -471,7 +497,7 @@
     const fp = 1 / (2 * Math.PI * rs * cdF);
     const rPar = (r1 * rs) / (r1 + rs);
     const hfGain = rf / rPar;
-    const vMax = 10.0 - (pickParams('npn_driver').vbe_drop_v ?? 0.65);
+    const vMax = 10.0 - (pDrv.vbe_drop_v ?? (state.topology === 'handout_l272' ? 0.01 : 0.65));
 
     $('#circuit-calc-grid').innerHTML = `
       <div class="calc-cell"><div class="k">Motor / K<sub>pot</sub></div><div class="v">${motorRpm} RPM</div><div class="s">K<sub>pot</sub> = ${kPot.toFixed(4)} V/° (${potTravel}°, ${potOhm / 1000}k)</div></div>
@@ -479,7 +505,7 @@
       <div class="calc-cell"><div class="k">Türev K<sub>d</sub></div><div class="v">${kd.toFixed(4)} s</div><div class="s">C<sub>d</sub> = ${cdUf.toFixed(2)} µF (${esc(pCd.cd_config || 'kutupsuz')})</div></div>
       <div class="calc-cell"><div class="k">Filtre τ<sub>f</sub> / f<sub>p</sub></div><div class="v">${tauF.toFixed(2)} ms</div><div class="s">f<sub>z</sub>=${fz.toFixed(2)} Hz · f<sub>p</sub>=${fp.toFixed(1)} Hz</div></div>
       <div class="calc-cell"><div class="k">HF Geri Besleme</div><div class="v">${hfGain.toFixed(1)}×</div><div class="s">V<sub>ref</sub> düz ${kp.toFixed(1)}× (sıfır derivative kick)</div></div>
-      <div class="calc-cell"><div class="k">Sürücü Çıkış V<sub>m,max</sub></div><div class="v">±${vMax.toFixed(2)} V</div><div class="s">Op-Amp: ${esc(pOp.opamp || 'TL082')}</div></div>
+      <div class="calc-cell"><div class="k">Sürücü Çıkış V<sub>m,max</sub></div><div class="v">±${vMax.toFixed(2)} V</div><div class="s">${esc(pOp.opamp || (state.topology === 'handout_l272' ? 'TL081' : 'TL082'))} + ${esc(pDrv.driver || pDrv.npn || (state.topology === 'handout_l272' ? 'L272M' : 'BD139/140'))}</div></div>
     `;
 
     const tol = state.catalog.circuit_verification?.resistor_tolerance_analysis;
@@ -531,7 +557,7 @@
       const ship = active.shippingBreakdown[stId] || 0;
       const pct = Math.min(100, Math.round((sub / Math.max(1, cfg.free_shipping_tl)) * 100));
       const rem = Math.max(0, cfg.free_shipping_tl - sub);
-      const items = state.catalog.slots
+      const items = getActiveSlots()
         .map((slot) => ({ slot, o: active.chosen[slot.id] }))
         .filter(({ o }) => o && o.store_id === stId);
 
@@ -634,7 +660,8 @@
       `Kapsam: ${active.found}/${active.totalSlots} · Alternatif: ${active.altCount}`,
       '',
     ];
-    for (const slot of state.catalog.slots) {
+    const activeSlots = getActiveSlots();
+    for (const slot of activeSlots) {
       const o = active.chosen[slot.id];
       if (!o) {
         lines.push(`${slot.order}. ${slot.name_tr}: STOKTA YOK`);
@@ -652,7 +679,8 @@
     const rows = [
       ['Sira', 'Parca', 'Orijinal Referans', 'Durum', 'Tier', 'Secilen Urun', 'Magaza', 'Paket Adedi', 'Stok', 'Satir Tutari (TL)', 'URL'].map(q).join(','),
     ];
-    for (const slot of state.catalog.slots) {
+    const activeSlots = getActiveSlots();
+    for (const slot of activeSlots) {
       const o = active.chosen[slot.id];
       if (!o) {
         rows.push([slot.order, slot.name_tr, slot.original_spec, 'EKSIK', '', '', '', '', '', '', ''].map(q).join(','));
@@ -695,12 +723,22 @@
 
     $('#freshness-badge').textContent = `Son Güncelleme: ${state.catalog.generated_at_tr}`;
 
+    // Topology Tabs
+    $$('[data-topo]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.topology = btn.dataset.topo;
+        state.overrides = {};
+        $$('[data-topo]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderAll();
+      });
+    });
+
     // Strategy Tabs
-    $$('.tab-btn').forEach((btn) => {
+    $$('[data-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.mode = btn.dataset.mode;
         if (state.mode !== 'single') state.focusedStoreId = null;
-        $$('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        $$('[data-mode]').forEach((b) => b.classList.toggle('active', b === btn));
         renderAll();
       });
     });

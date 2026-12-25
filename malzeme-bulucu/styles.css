@@ -1,7 +1,7 @@
 /* ME3021 Canlı Malzeme Bulucu — Modern CSS (light-dark, @container responsive-table, native dialog) */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
   --bg-light: #f4f6fb;
   --bg-dark: #080d1a;
@@ -37,27 +37,27 @@
   --scrollbar-track-light: rgba(226, 232, 240, 0.65);
   --scrollbar-track-dark: rgba(15, 23, 42, 0.55);
 
-  /* Fallback tokens (default dark) */
-  --bg: var(--bg-dark);
-  --surface: var(--surface-dark);
-  --surface-2: var(--surface-2-dark);
-  --border: var(--border-dark);
-  --text: var(--text-dark);
-  --muted: var(--muted-dark);
-  --accent: var(--accent-dark);
-  --accent-strong: var(--accent-strong-dark);
-  --ok: var(--ok-dark);
-  --ok-bg: var(--ok-bg-dark);
-  --alt: var(--alt-dark);
-  --alt-bg: var(--alt-bg-dark);
-  --warn: var(--warn-dark);
-  --warn-bg: var(--warn-bg-dark);
-  --scrollbar-thumb: var(--scrollbar-thumb-dark);
-  --scrollbar-track: var(--scrollbar-track-dark);
+  /* Fallback tokens (default light) */
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-2: var(--surface-2-light);
+  --border: var(--border-light);
+  --text: var(--text-light);
+  --muted: var(--muted-light);
+  --accent: var(--accent-light);
+  --accent-strong: var(--accent-strong-light);
+  --ok: var(--ok-light);
+  --ok-bg: var(--ok-bg-light);
+  --alt: var(--alt-light);
+  --alt-bg: var(--alt-bg-light);
+  --warn: var(--warn-light);
+  --warn-bg: var(--warn-bg-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --scrollbar-track: var(--scrollbar-track-light);
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @supports (color: light-dark(white, black)) {
@@ -82,23 +82,23 @@
 }
 
 @supports not (color: light-dark(white, black)) {
-  :root[data-theme="light"] {
-    --bg: var(--bg-light);
-    --surface: var(--surface-light);
-    --surface-2: var(--surface-2-light);
-    --border: var(--border-light);
-    --text: var(--text-light);
-    --muted: var(--muted-light);
-    --accent: var(--accent-light);
-    --accent-strong: var(--accent-strong-light);
-    --ok: var(--ok-light);
-    --ok-bg: var(--ok-bg-light);
-    --alt: var(--alt-light);
-    --alt-bg: var(--alt-bg-light);
-    --warn: var(--warn-light);
-    --warn-bg: var(--warn-bg-light);
-    --scrollbar-thumb: var(--scrollbar-thumb-light);
-    --scrollbar-track: var(--scrollbar-track-light);
+  :root[data-theme="dark"] {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-2: var(--surface-2-dark);
+    --border: var(--border-dark);
+    --text: var(--text-dark);
+    --muted: var(--muted-dark);
+    --accent: var(--accent-dark);
+    --accent-strong: var(--accent-strong-dark);
+    --ok: var(--ok-dark);
+    --ok-bg: var(--ok-bg-dark);
+    --alt: var(--alt-dark);
+    --alt-bg: var(--alt-bg-dark);
+    --warn: var(--warn-dark);
+    --warn-bg: var(--warn-bg-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
   }
 }
 

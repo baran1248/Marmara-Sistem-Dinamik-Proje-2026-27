@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="color-scheme" content="dark light" />
-  <meta name="theme-color" content="#080d1a" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f4f6fb" />
   <title>ME3021 — Canlı Malzeme Bulucu &amp; Alternatif Parça Optimizatörü</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -22,7 +22,7 @@
       <a class="btn" href="../index.html">🧊 3D Rehber</a>
       <a class="btn" href="../ME3021_LEGO_Kurulum_Kilavuzu.pdf" target="_blank" rel="noopener">📘 LEGO PDF</a>
       <a class="btn" href="./RAPOR_CANLI_STOK.md" target="_blank" rel="noopener">📄 Rapor (.md)</a>
-      <button type="button" class="btn icon-btn" id="btn-theme" aria-label="Tema değiştir (Koyu / Açık)" title="Koyu / Açık Tema">☀️</button>
+      <button type="button" class="btn icon-btn" id="btn-theme" aria-label="Tema değiştir (Aydınlık / Karanlık)" title="Aydınlık / Karanlık Tema">🌙</button>
     </nav>
   </header>
 
@@ -53,6 +53,12 @@
 
     <!-- Strateji & Filtre Kontrol Paneli -->
     <section class="controls-panel" aria-label="Optimizasyon ayarları">
+      <div class="strategy-tabs" role="group" aria-label="Devre topolojisi">
+        <button type="button" class="tab-btn active" data-topo="handout_l272">🏛️ Orijinal Proje Devresi (TL081 + L272M)</button>
+        <button type="button" class="tab-btn" data-topo="alt_pushpull">⚡ Alternatif Push-Pull (TL082 + BD139/BD140 — Bizim Sistem)</button>
+      </div>
+      <div class="muted" id="topo-compare-note" style="font-size:0.78rem;margin-top:-6px;"></div>
+
       <div class="strategy-tabs" role="group" aria-label="Optimizasyon stratejisi">
         <button type="button" class="tab-btn active" data-mode="global">🏆 En Ucuz Toplam (Kargo Dahil)</button>
         <button type="button" class="tab-btn" data-mode="single">📦 En Ucuz Tek Mağaza</button>
