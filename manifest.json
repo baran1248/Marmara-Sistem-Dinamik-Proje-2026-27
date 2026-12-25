@@ -1,0 +1,10 @@
+{
+  "name": "ME3021 3D Analog Servo Rehberi",
+  "short_name": "ME3021 3D",
+  "description": "Marmara Üniversitesi ME3021 Sistem Dinamiği 3D İnteraktif Analog Servo & Breadboard Rehberi",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#080d1a",
+  "theme_color": "#080d1a"
+}

@@ -2,7 +2,12 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#080d1a" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="./manifest.json" />
 <title>ME3021 — 3D İnteraktif Analog Servo & Breadboard Rehberi</title>
 <style>
   :root {
@@ -25,13 +30,13 @@
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
+    width: 100%; height: 100dvh; overflow: hidden;
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
     background: var(--bg); color: var(--text);
-    user-select: none;
+    user-select: none; -webkit-tap-highlight-color: transparent;
   }
 
-  #canvas-wrap { position: fixed; inset: 0; }
+  #canvas-wrap { position: fixed; inset: 0; touch-action: none; }
 
   /* Thin custom scrollbars (modern standard + fallback) */
   .scroller {
@@ -268,6 +273,69 @@
   @media (prefers-reduced-motion: reduce) {
     .drawer, .edge-tab, #topbar, details.acc > summary::after { transition: none !important; }
   }
+
+  /* =====================================================================
+     MOBILE & SMALL-VIEWPORT ADAPTIVE LAYOUT (Portrait & Landscape!)
+     ===================================================================== */
+  @media (max-width: 860px), (max-height: 520px) {
+    #topbar {
+      top: calc(6px + env(safe-area-inset-top));
+      left: calc(6px + env(safe-area-inset-left));
+      right: calc(6px + env(safe-area-inset-right));
+      height: 38px; padding: 0 6px; gap: 6px; border-radius: 10px;
+    }
+    .brand-title { display: none; }
+    .badge { font-size: 10px; padding: 3px 6px; }
+    .cam-btns {
+      flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch; gap: 4px; padding: 2px 0;
+    }
+    .cam-btns::-webkit-scrollbar { display: none; }
+    .btn { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
+    #bottom-dock {
+      bottom: calc(8px + env(safe-area-inset-bottom));
+      max-width: calc(100vw - 12px); overflow-x: auto; scrollbar-width: none;
+      -webkit-overflow-scrolling: touch; height: 38px; padding: 0 8px; gap: 4px;
+    }
+    #bottom-dock::-webkit-scrollbar { display: none; }
+    .dock-sep { margin: 0 1px; height: 16px; }
+    .dock-readout { font-size: 10.5px; padding: 2px 6px; }
+    .edge-tab { top: calc(50px + env(safe-area-inset-top)); font-size: 10.5px; padding: 6px 8px; }
+    #tab-left { left: calc(6px + env(safe-area-inset-left)); }
+    #tab-right { right: calc(6px + env(safe-area-inset-right)); }
+    #step-banner {
+      top: calc(50px + env(safe-area-inset-top)); max-width: calc(100vw - 16px);
+      font-size: 10.5px; padding: 4px 10px; white-space: normal; text-align: center;
+    }
+    #tooltip { display: none !important; }
+  }
+
+  /* Phone Portrait: Bottom-Sheet Drawers (keeps upper ~52% pure 3D!) */
+  @media (max-width: 720px) {
+    .drawer {
+      top: auto; left: 8px; right: 8px; width: auto !important;
+      bottom: calc(54px + env(safe-area-inset-bottom));
+      max-height: 44dvh; border-radius: 14px;
+    }
+    #left-drawer, #right-drawer { left: 8px; right: 8px; transform: translateY(0); }
+    #left-drawer.collapsed, #right-drawer.collapsed {
+      transform: translateY(calc(100% + 70px)); opacity: 0; pointer-events: none; visibility: hidden;
+    }
+  }
+
+  /* Phone Landscape: Ultra-Slim Floating Bars & Compact Side Drawers */
+  @media (max-height: 520px) and (min-width: 521px) {
+    #topbar { height: 34px; top: calc(5px + env(safe-area-inset-top)); }
+    #bottom-dock { height: 34px; bottom: calc(5px + env(safe-area-inset-bottom)); }
+    .edge-tab { top: calc(44px + env(safe-area-inset-top)); padding: 5px 8px; font-size: 10px; }
+    .drawer {
+      top: calc(44px + env(safe-area-inset-top));
+      max-height: calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    }
+    #left-drawer { width: 242px; }
+    #right-drawer { width: 262px; }
+    .scope-box { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -293,6 +361,7 @@
     <button class="btn" onclick="focusCam('bb', this)">Breadboard</button>
     <button class="btn" onclick="focusCam('power', this)">BD139/140</button>
     <button class="btn warn" id="btn-xray-top" onclick="toggleXray()">X-Ray</button>
+    <button class="btn" id="btn-fs-top" onclick="toggleNativeFullscreen()" title="Tarayıcı Tam Ekran">⛶</button>
     <button class="btn" id="btn-zen-top" onclick="toggleZen()" title="Her iki paneli gizle/göster (H)">Tam Ekran</button>
   </nav>
 </header>
@@ -1423,17 +1492,28 @@ add3DWire(bbPos(14, "h"), bbPos(21, "f"), 0xea580c, 8.8, "pd_bank", 7, "pd");
 add3DResistor(bbPos(21, "j"), bbPos(25, "j"), [0xdc2626, 0xdc2626, 0xdc2626, 0xd4af37], "pd_bank", 7);
 
 // =============================================================================
-// 5. DRAWER STATE, ZEN MODE, RAYCASTING & INSPECTOR
+// 5. DRAWER STATE, MOBILE SHEETS, FULLSCREEN, RAYCASTING & CLICK AUTO-ZOOM
 // =============================================================================
-let leftOpen = true;
+const isMobileLayout = () => window.innerWidth <= 860 || window.innerHeight <= 520;
+const isPortraitSheet = () => window.innerWidth <= 720;
+
+let leftOpen = !isMobileLayout();
 let rightOpen = false; // Starts collapsed so 3D viewport is wide open!
 
+// Sync initial DOM state on mobile load
+if (!leftOpen) {
+  document.getElementById("left-drawer").classList.add("collapsed");
+  document.getElementById("tab-left").classList.remove("hidden");
+}
+
 function setLeftOpen(open) {
+  if (open && isMobileLayout() && rightOpen) setRightOpen(false);
   leftOpen = open;
   document.getElementById("left-drawer").classList.toggle("collapsed", !open);
   document.getElementById("tab-left").classList.toggle("hidden", open);
 }
 function setRightOpen(open) {
+  if (open && isMobileLayout() && leftOpen) setLeftOpen(false);
   rightOpen = open;
   document.getElementById("right-drawer").classList.toggle("collapsed", !open);
   document.getElementById("tab-right").classList.toggle("hidden", open);
@@ -1444,12 +1524,64 @@ function toggleZen() {
   setRightOpen(false);
   document.getElementById("btn-zen-top").classList.toggle("active", !leftOpen && !rightOpen);
 }
+function toggleNativeFullscreen() {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) {
+    el.requestFullscreen().catch(() => toggleZen());
+  } else if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  } else {
+    toggleZen();
+  }
+}
+
+// Comfortable '3D Mekanik' (~140 mm) auto-zoom focus targets for every clickable part!
+const PART_FOCUS = {
+  n20_motor:    { look: [-140, 24, 12], off: [-50, 48, 118], exp: [-24, 0, 0] },
+  coupler:      { look: [-110, 24, 12], off: [56, 48, 122],  exp: [0, 14, 0] },
+  pot_fb:       { look: [-89, 22, 12],  off: [56, 48, 122],  exp: [24, 0, 0] },
+  bracket_base: { look: [-108, 16, 12], off: [60, 52, 128],  exp: [0, 0, 0] },
+  clamp_caps:   { look: [-108, 30, 12], off: [60, 50, 124],  exp: [0, 26, 0] },
+  protractor:   { look: [-98, 24, 12],  off: [58, 48, 122],  exp: [0, 22, 0] },
+  pot_sp:       { look: [48 + (7 - 30) * PITCH, 16, BB_Z["h"]],   off: [24, 56, 122], exp: [0, 0, 0] },
+  pot_gain:     { look: [48 + (21 - 30) * PITCH, 16, BB_Z["b"]],  off: [24, 56, 122], exp: [0, 0, 0] },
+  pd_bank:      { look: [48 + (13 - 30) * PITCH, 14, -4],         off: [24, 58, 122], exp: [0, 0, 0] },
+  tl082:        { look: [48 + (25.5 - 30) * PITCH, 12, 0],        off: [24, 58, 122], exp: [0, 0, 0] },
+  res_10k:      { look: [48 + (21 - 30) * PITCH, 12, 8],          off: [22, 56, 120], exp: [0, 0, 0] },
+  bd139:        { look: [48 + (37 - 30) * PITCH, 16, -8],         off: [28, 56, 122], exp: [0, 0, 0] },
+  bd140:        { look: [48 + (37 - 30) * PITCH, 16, 8],          off: [28, 56, 122], exp: [0, 0, 0] },
+  res_100:      { look: [48 + (35.5 - 30) * PITCH, 12, -5.5],     off: [24, 56, 122], exp: [0, 0, 0] },
+  diodes:       { look: [48 + (44 - 30) * PITCH, 12, 0],          off: [28, 58, 122], exp: [0, 0, 0] },
+  bulk_caps:    { look: [48 + (7 - 30) * PITCH, 14, 0],           off: [26, 58, 122], exp: [0, 0, 0] },
+  breadboard:   { look: [48, 8, 4],                               off: [0, 114, 106], exp: [0, 0, 0] },
+};
+
+let camTargetPos = null, camTargetLook = null;
+
+function focusPart(partId) {
+  const f = PART_FOCUS[partId];
+  if (!f) return;
+  const lk = new THREE.Vector3(
+    f.look[0] + f.exp[0] * explodeFrac,
+    f.look[1] + f.exp[1] * explodeFrac,
+    f.look[2] + f.exp[2] * explodeFrac
+  );
+  const scale = isPortraitSheet() ? 1.24 : 1.0;
+  const off = new THREE.Vector3(f.off[0] * scale, f.off[1] * scale, f.off[2] * scale);
+  // Shift look target down on portrait phone so zoomed part sits clearly above the bottom sheet!
+  if (isPortraitSheet()) lk.y -= 10;
+  camTargetLook = lk;
+  camTargetPos = lk.clone().add(off);
+}
+
+// Cancel auto-lerp immediately when user starts dragging/pinching manually!
+controls.addEventListener("start", () => { camTargetPos = null; camTargetLook = null; });
 
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 const tooltip = document.getElementById("tooltip");
 
-function highlightPart(partId, openDrawer = true) {
+function highlightPart(partId, openDrawer = true, shouldZoom = true) {
   clickables.forEach(mesh => {
     if (!mesh.material || !mesh.material.emissive) return;
     if (mesh.userData.partId === partId) {
@@ -1470,7 +1602,10 @@ function highlightPart(partId, openDrawer = true) {
   document.getElementById("part-wiring").innerHTML = info.wiring;
   document.getElementById("part-warn").innerHTML = info.warn;
   document.querySelectorAll(".chip").forEach(ch => ch.classList.toggle("active", ch.dataset.id === partId));
+  const rBody = document.querySelector("#right-drawer .drawer-body");
+  if (rBody) rBody.scrollTop = 0;
   if (openDrawer) setRightOpen(true);
+  if (shouldZoom) focusPart(partId);
 }
 
 const chipBox = document.getElementById("part-chips");
@@ -1479,24 +1614,35 @@ Object.entries(PART_DB).forEach(([id, info]) => {
   el.className = "chip";
   el.dataset.id = id;
   el.textContent = info.name.split(" (")[0].replace("3D ", "");
-  el.onclick = () => highlightPart(id, true);
+  el.onclick = () => highlightPart(id, true, true);
   chipBox.appendChild(el);
 });
 
+// Multi-touch pinch protection so 2-finger zoom never triggers accidental part tap!
 let downX = 0, downY = 0;
-renderer.domElement.addEventListener("pointerdown", e => { downX = e.clientX; downY = e.clientY; });
+const activePointers = new Set();
+let pinchMoved = false;
+renderer.domElement.addEventListener("pointerdown", e => {
+  activePointers.add(e.pointerId);
+  if (activePointers.size > 1) pinchMoved = true;
+  else { downX = e.clientX; downY = e.clientY; pinchMoved = false; }
+});
+renderer.domElement.addEventListener("pointercancel", e => { activePointers.delete(e.pointerId); });
 renderer.domElement.addEventListener("pointerup", e => {
-  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  activePointers.delete(e.pointerId);
+  if (pinchMoved) { if (activePointers.size === 0) pinchMoved = false; return; }
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) return;
   mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
   const hits = raycaster.intersectObjects(clickables, false);
   if (hits.length > 0 && hits[0].object.visible) {
-    highlightPart(hits[0].object.userData.partId, true);
+    highlightPart(hits[0].object.userData.partId, true, true);
   }
 });
 
 renderer.domElement.addEventListener("pointermove", e => {
+  if (e.pointerType === "touch") return;
   mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
   mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
@@ -1517,9 +1663,8 @@ renderer.domElement.addEventListener("pointermove", e => {
 // =============================================================================
 // 6. CAMERA PRESETS, X-RAY, EXPLODE & LEGO STEP CONTROLS
 // =============================================================================
-let camTargetPos = null, camTargetLook = null;
 function focusCam(mode, btn) {
-  document.querySelectorAll(".cam-btns .btn:not(.warn):not(#btn-zen-top)").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".cam-btns .btn:not(.warn):not(#btn-zen-top):not(#btn-fs-top)").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
   if (mode === "all")   { camTargetPos = new THREE.Vector3(-22, 198, 342); camTargetLook = new THREE.Vector3(-34, 14, 10); }
   if (mode === "mech")  { camTargetPos = new THREE.Vector3(-50, 74, 134);  camTargetLook = new THREE.Vector3(-110, 24, 12); }
