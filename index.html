@@ -404,6 +404,7 @@
       <div class="scope-box">
         <div class="scope-head">
           <span><span class="ch1">■ V_ref</span> &nbsp;<span class="ch2">■ −V_fb</span></span>
+          <span id="scope-mode" style="color:#4ade80;">PD (Rs Takılı)</span>
           <span id="scope-err">e = 0.0°</span>
         </div>
         <canvas id="scope-canvas" width="232" height="78"></canvas>
@@ -1195,7 +1196,7 @@ function add3DResistor(p1, p2, bands, partId, stepNum) {
     leg.position.set(pt.x, pt.y + (liftY - 0.1) / 2, pt.z); grp.add(leg);
     const elb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), leadMat);
     elb.position.set(pt.x, pt.y + liftY, pt.z); grp.add(elb);
-    addLeadRing(grp, pt);
+    addLeadRing(bbRoot, pt);
   }
   const hWire = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, len, 8), leadMat);
   hWire.position.copy(mid);
@@ -1213,6 +1214,7 @@ function add3DResistor(p1, p2, bands, partId, stepNum) {
   });
   tagPart(grp, partId, stepNum);
   bbRoot.add(grp);
+  return grp;
 }
 
 // Step 1
@@ -1499,7 +1501,7 @@ for (const c of ["a", "b", "c", "d", "g"]) {
 }
 add3DWire(bbPos(11, "h"), bbPos(17, "f"), 0x06b6d4, 6.5, "pd_bank", 7, "pd");
 add3DWire(bbPos(14, "h"), bbPos(21, "f"), 0xea580c, 8.8, "pd_bank", 7, "pd");
-add3DResistor(bbPos(21, "j"), bbPos(25, "j"), [0xdc2626, 0xdc2626, 0xdc2626, 0xd4af37], "pd_bank", 7);
+const rsResistorGrp = add3DResistor(bbPos(21, "j"), bbPos(25, "j"), [0xdc2626, 0xdc2626, 0xdc2626, 0xd4af37], "pd_bank", 7);
 
 // =============================================================================
 // 5. DRAWER STATE, MOBILE SHEETS, FULLSCREEN, RAYCASTING & CLICK AUTO-ZOOM
@@ -1852,6 +1854,11 @@ function setMode(m) {
   pdEnabled = (m === "PD");
   ["btn-p", "dock-p"].forEach(id => document.getElementById(id).classList.toggle("active", !pdEnabled));
   ["btn-pd", "dock-pd"].forEach(id => document.getElementById(id).classList.toggle("active", pdEnabled));
+  const sm = document.getElementById("scope-mode");
+  if (sm) {
+    sm.textContent = pdEnabled ? "PD (Rs Takılı)" : "P (Rs Sökülü)";
+    sm.style.color = pdEnabled ? "#4ade80" : "#fbbf24";
+  }
 }
 document.getElementById("sl-sp").addEventListener("input", e => setSetpoint(parseFloat(e.target.value)));
 document.getElementById("sl-kp").addEventListener("input", e => {
@@ -1859,10 +1866,15 @@ document.getElementById("sl-kp").addEventListener("input", e => {
   document.getElementById("lbl-kp").textContent = kp.toFixed(1);
 });
 
+let rsLift = 0; // 0 = plugged into j21<->j25 (PD), 1 = lifted out above holes (P only)
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.04);
+
+  // Smoothly animate Rs (2.2 kOhm) physically unplugging/plugging on the 3D breadboard!
+  rsLift += ((pdEnabled ? 0 : 1) - rsLift) * Math.min(1, dt * 10);
+  if (rsResistorGrp) rsResistorGrp.position.y = rsLift * 10.5;
 
   if (camTargetPos) {
     camera.position.lerp(camTargetPos, 0.08);
