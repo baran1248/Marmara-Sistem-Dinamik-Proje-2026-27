@@ -665,7 +665,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x080d1a);
 scene.fog = new THREE.FogExp2(0x080d1a, 0.0012);
 
-const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 1, 2000);
+const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.5, 2000);
 camera.position.set(-22, 198, 342);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -678,6 +678,7 @@ wrap.appendChild(renderer.domElement);
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
+controls.minDistance = 15;
 controls.target.set(-34, 14, 10);
 
 scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
@@ -1260,7 +1261,7 @@ bbRoot.add(icGrp);
 add3DWire(bbPos(24, "b"), bbPos(24, "TOP+"), 0xdc2626, 4.5, "tl082", 2);
 add3DWire(bbPos(27, "i"), bbPos(27, "BOT+"), 0x7c3aed, 4.5, "tl082", 2);
 add3DWire(bbPos(26, "i"), bbPos(26, "BOT-"), 0x1e293b, 4.5, "tl082", 2);
-add3DWire(bbPos(24, "g"), bbPos(27, "c"),    0xeab308, 6.2, "tl082", 2, "cmd");
+add3DWire(bbPos(24, "g"), bbPos(27, "c"),    0xeab308, 9.5, "tl082", 2, "cmd");
 for (const [r, c1, c2] of [[24, "c", "TOP-"], [27, "h", "BOT-"]]) {
   const p1 = bbPos(r, c1), p2 = bbPos(r, c2);
   const cerGrp = new THREE.Group();
@@ -1535,25 +1536,25 @@ function toggleNativeFullscreen() {
   }
 }
 
-// Comfortable '3D Mekanik' (~140 mm) auto-zoom focus targets for every clickable part!
+// Size-proportional close-up framing (small parts zoom tight to show every pin/hole!)
 const PART_FOCUS = {
-  n20_motor:    { look: [-140, 24, 12], off: [-50, 48, 118], exp: [-24, 0, 0] },
-  coupler:      { look: [-110, 24, 12], off: [56, 48, 122],  exp: [0, 14, 0] },
-  pot_fb:       { look: [-89, 22, 12],  off: [56, 48, 122],  exp: [24, 0, 0] },
-  bracket_base: { look: [-108, 16, 12], off: [60, 52, 128],  exp: [0, 0, 0] },
-  clamp_caps:   { look: [-108, 30, 12], off: [60, 50, 124],  exp: [0, 26, 0] },
-  protractor:   { look: [-98, 24, 12],  off: [58, 48, 122],  exp: [0, 22, 0] },
-  pot_sp:       { look: [48 + (7 - 30) * PITCH, 16, BB_Z["h"]],   off: [24, 56, 122], exp: [0, 0, 0] },
-  pot_gain:     { look: [48 + (21 - 30) * PITCH, 16, BB_Z["b"]],  off: [24, 56, 122], exp: [0, 0, 0] },
-  pd_bank:      { look: [48 + (13 - 30) * PITCH, 14, -4],         off: [24, 58, 122], exp: [0, 0, 0] },
-  tl082:        { look: [48 + (25.5 - 30) * PITCH, 12, 0],        off: [24, 58, 122], exp: [0, 0, 0] },
-  res_10k:      { look: [48 + (21 - 30) * PITCH, 12, 8],          off: [22, 56, 120], exp: [0, 0, 0] },
-  bd139:        { look: [48 + (37 - 30) * PITCH, 16, -8],         off: [28, 56, 122], exp: [0, 0, 0] },
-  bd140:        { look: [48 + (37 - 30) * PITCH, 16, 8],          off: [28, 56, 122], exp: [0, 0, 0] },
-  res_100:      { look: [48 + (35.5 - 30) * PITCH, 12, -5.5],     off: [24, 56, 122], exp: [0, 0, 0] },
-  diodes:       { look: [48 + (44 - 30) * PITCH, 12, 0],          off: [28, 58, 122], exp: [0, 0, 0] },
-  bulk_caps:    { look: [48 + (7 - 30) * PITCH, 14, 0],           off: [26, 58, 122], exp: [0, 0, 0] },
-  breadboard:   { look: [48, 8, 4],                               off: [0, 114, 106], exp: [0, 0, 0] },
+  res_100:      { look: [48 + (35.5 - 30) * PITCH, 11, -5.5],      off: [8, 22, 30],   exp: [0, 0, 0] },
+  tl082:        { look: [48 + (25.5 - 30) * PITCH, 11, 0],         off: [8, 26, 32],   exp: [0, 0, 0] },
+  bd139:        { look: [48 + (37 - 30) * PITCH, 15, -8],          off: [10, 22, 37],  exp: [0, 0, 0] },
+  bd140:        { look: [48 + (37 - 30) * PITCH, 15, 8],           off: [10, 22, 37],  exp: [0, 0, 0] },
+  res_10k:      { look: [48 + (21.5 - 30) * PITCH, 11, 8.5],       off: [6, 28, 36],   exp: [0, 0, 0] },
+  pot_sp:       { look: [48 + (7 - 30) * PITCH, 16, BB_Z["h"]],    off: [10, 28, 42],  exp: [0, 0, 0] },
+  pot_gain:     { look: [48 + (21 - 30) * PITCH, 16, BB_Z["b"]],   off: [10, 28, 42],  exp: [0, 0, 0] },
+  coupler:      { look: [-110, 24, 12],                            off: [24, 20, 44],  exp: [0, 14, 0] },
+  n20_motor:    { look: [-146, 24, 12],                            off: [-36, 22, 37], exp: [-24, 0, 0] },
+  pot_fb:       { look: [-89, 20, 12],                             off: [30, 18, 46],  exp: [24, 0, 0] },
+  pd_bank:      { look: [48 + (15 - 30) * PITCH, 13, 0],           off: [10, 34, 46],  exp: [0, 0, 0] },
+  diodes:       { look: [48 + (44 - 30) * PITCH, 12, 0],           off: [14, 34, 50],  exp: [0, 0, 0] },
+  bulk_caps:    { look: [48 + (7 - 30) * PITCH, 14, 0],            off: [12, 36, 48],  exp: [0, 0, 0] },
+  protractor:   { look: [-98, 24, 12],                             off: [34, 22, 54],  exp: [0, 22, 0] },
+  clamp_caps:   { look: [-108, 30, 12],                            off: [32, 38, 58],  exp: [0, 26, 0] },
+  bracket_base: { look: [-108, 16, 12],                            off: [44, 44, 88],  exp: [0, 0, 0] },
+  breadboard:   { look: [48, 8, 4],                                off: [0, 110, 108], exp: [0, 0, 0] },
 };
 
 let camTargetPos = null, camTargetLook = null;
@@ -1568,8 +1569,8 @@ function focusPart(partId) {
   );
   const scale = isPortraitSheet() ? 1.24 : 1.0;
   const off = new THREE.Vector3(f.off[0] * scale, f.off[1] * scale, f.off[2] * scale);
-  // Shift look target down on portrait phone so zoomed part sits clearly above the bottom sheet!
-  if (isPortraitSheet()) lk.y -= 10;
+  // Shift look target down proportionally on portrait phone so zoomed part sits above the bottom sheet!
+  if (isPortraitSheet()) lk.y -= off.length() * 0.11;
   camTargetLook = lk;
   camTargetPos = lk.clone().add(off);
 }
