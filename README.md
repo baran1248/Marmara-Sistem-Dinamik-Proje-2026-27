@@ -7,6 +7,16 @@ Hiçbir şey indirmeden tarayıcıdan doğrudan açıp 360° döndür, istediği
 
 > **[3D İnteraktif Rehberi Aç (GitHub Pages)](https://baran1248.github.io/Marmara-Sistem-Dinamik-Proje-2026-27/)**
 
+### Canlı Malzeme Bulucu & Alternatif Parça Optimizatörü
+5 Türk elektronik mağazasını (**Robotistan, Direnc.net, Motorobit, Robolink Market, Arkotek Elektronik**) canlı tarayıp **kargo dahil en uygun fiyatlı** sepeti bulan, stokta olmayan veya pahalı parçaların yerine **uyumlu alternatifleri** önerip breadboard'da nasıl takılacağını gösteren web aracı:
+
+> **[Canlı Malzeme Bulucuyu Aç (GitHub Pages)](https://baran1248.github.io/Marmara-Sistem-Dinamik-Proje-2026-27/malzeme-bulucu/)** · [Güncel Stok Raporu (.md)](malzeme-bulucu/RAPOR_CANLI_STOK.md)
+
+Yerelde canlı yenilemek için:
+```bash
+python malzeme-bulucu/scraper/fetch_prices.py
+```
+
 ---
 
 ### Dosya İçeriği
@@ -14,6 +24,7 @@ Hiçbir şey indirmeden tarayıcıdan doğrudan açıp 360° döndür, istediği
 | Dosya / Klasör | Açıklama |
 | :--- | :--- |
 | **[index.html](index.html)** | Canlı 3D İnteraktif Servo & Breadboard Rehberi (GitHub Pages ana sayfası) |
+| **[malzeme-bulucu/](malzeme-bulucu/)** | Canlı Malzeme Bulucu & Alternatif Parça Optimizatörü (Web UI + Python scraper + GitHub Actions günlük güncelleme) |
 | **[ME3021_LEGO_Kurulum_Kilavuzu.pdf](ME3021_LEGO_Kurulum_Kilavuzu.pdf)** | 10 sayfalık renkli, adım adım, delik-delik LEGO tarzı kurulum kılavuzu (PDF) |
 | **[Hardware_BOM_and_Breadboard_Guide.md](Hardware_BOM_and_Breadboard_Guide.md)** | Malzeme listesi (BOM), pin haritaları, güvenlik kontrol listesi ve lab test adımları |
 | **[3D_Baski_STL/servo_print_plate_all.stl](3D_Baski_STL/servo_print_plate_all.stl)** | %100 desteksiz PLA baskı için tek plaka tüm parçalar (kumpas doğrulamalı) |
