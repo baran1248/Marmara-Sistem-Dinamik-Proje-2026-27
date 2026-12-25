@@ -11,10 +11,12 @@ sys.path.insert(0, str(SCRIPT_DIR))
 
 from bom_spec import BOM_SLOTS  # noqa: E402
 from fetch_prices import (  # noqa: E402
+    compute_order_units,
     decode_js_single_quoted,
     detect_pack_size,
     match_product_to_slot,
     optimize_basket,
+    parse_min_step,
 )
 
 SLOT_MAP = {s["id"]: s for s in BOM_SLOTS}
@@ -84,6 +86,32 @@ class TestMaterialFinder(unittest.TestCase):
         self.assertEqual(detect_pack_size("40 Pin 20cm Erkek-Erkek Jumper", False), 1)
         self.assertEqual(detect_pack_size("10K Direnç 50'li Paket", True), 50)
         self.assertEqual(detect_pack_size("1N4007 Diyot 10 Adet", True), 10)
+
+    def test_parse_min_step_and_rounding(self):
+        # Robotistan: ProductCount1020279 min=50 step=50 (related rbt9-quantity min=1 step=1 ignored)
+        html_rbt = (
+            '<input type="number" class="form-control" id="ProductCount1020279" min="50" step="50" value="50">'
+            '<input id="rbt9-quantity" type="number" min="1" step="1" value="1">'
+        )
+        self.assertEqual(parse_min_step(html_rbt, "10202"), (50, 50))
+
+        # Direnc.net: product-count-702166 min=50 step=1
+        html_dir = (
+            '<input type="number" id="product-count-999999" min="1" step="1" value="1">'
+            '<input type="number" data-qa="qty-input" id="product-count-702166" min="50" step="1" value="50">'
+        )
+        self.assertEqual(parse_min_step(html_dir, "702"), (50, 1))
+
+        # Arkotek: ProductCount74552171 min=10 step=10
+        html_ark = '<input type="number" id="ProductCount74552171" min="10" step="10" value="10">'
+        self.assertEqual(parse_min_step(html_ark, "74552"), (10, 10))
+
+        # compute_order_units rounding
+        self.assertEqual(compute_order_units(3, 1, 50, 50), 50)
+        self.assertEqual(compute_order_units(51, 1, 50, 50), 100)
+        self.assertEqual(compute_order_units(51, 1, 50, 1), 51)
+        self.assertEqual(compute_order_units(3, 10, 1, 1), 1)
+        self.assertEqual(compute_order_units(5, 1, 5, 5), 5)
 
     def test_global_optimizer_shipping_tradeoff(self):
         stores = [

@@ -201,6 +201,8 @@ def match_product_to_slot(product: Dict[str, Any], slot: Dict[str, Any]) -> Opti
             "tier": tier,
             "is_alternative": is_alt,
             "pack_size": pack_size,
+            "min_order": 1,
+            "order_step": 1,
             "effective_unit_price_tl": round(unit_price_tl, 4),
             "qty_min": qty_min,
             "qty_rec": qty_rec,
@@ -214,6 +216,67 @@ def match_product_to_slot(product: Dict[str, Any], slot: Dict[str, Any]) -> Opti
         }
 
     return None
+
+
+def parse_min_step(html: str, product_id: str) -> Tuple[int, int]:
+    """
+    Ürün detay sayfasındaki miktar <input> etiketinden (min, step) değerlerini okur.
+    Öncelik sırası:
+      1. Tam ürün ID eşleşmesi: ProductCount{id}... veya product-count-{id}...
+      2. data-qa="qty-input"
+      3. İlk ProductCount / product-count- alanı
+    """
+    pid_esc = re.escape(str(product_id))
+    patterns = [
+        rf'<input[^>]*id=["\'](?:ProductCount|product-count-){pid_esc}\d*["\'][^>]*>',
+        r'<input[^>]*data-qa=["\']qty-input["\'][^>]*>',
+        r'<input[^>]*id=["\'](?:ProductCount|product-count-)\d+["\'][^>]*>',
+    ]
+    tag = ""
+    for pat in patterns:
+        m = re.search(pat, html, re.IGNORECASE)
+        if m:
+            tag = m.group(0)
+            break
+
+    min_order = 1
+    order_step = 1
+    if tag:
+        m_min = re.search(r'\bmin=["\'](\d+)["\']', tag, re.IGNORECASE)
+        if m_min:
+            min_order = max(1, int(m_min.group(1)))
+        m_step = re.search(r'\bstep=["\'](\d+)["\']', tag, re.IGNORECASE)
+        if m_step:
+            order_step = max(1, int(m_step.group(1)))
+        else:
+            m_inc = re.search(r'data-increment=["\'](\d+)["\']', html, re.IGNORECASE)
+            if m_inc:
+                order_step = max(1, int(m_inc.group(1)))
+    return min_order, order_step
+
+
+def compute_order_units(needed_qty: int, pack_size: int, min_order: int = 1, order_step: int = 1) -> int:
+    """İhtiyaç duyulan adedi paket boyutu, minimum sipariş ve artış adımına (step) göre yuvarlar."""
+    raw = math.ceil(needed_qty / max(1, pack_size))
+    mo = max(1, int(min_order))
+    st = max(1, int(order_step))
+    if raw <= mo:
+        return mo
+    return mo + math.ceil((raw - mo) / st) * st
+
+
+def fetch_detail_min_step(url: str, product_id: str, ctx: ssl.SSLContext, timeout: int = 12) -> Tuple[int, int]:
+    """Ürün detay sayfasını indirip (min_order, order_step) döndürür."""
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+                html = resp.read().decode("utf-8", errors="ignore")
+                return parse_min_step(html, product_id)
+        except Exception:
+            if attempt == 1:
+                return (1, 1)
+    return (1, 1)
 
 
 def fetch_search_page(store: Dict[str, Any], query: str, ctx: ssl.SSLContext, timeout: int = 14) -> List[Dict[str, Any]]:
@@ -356,8 +419,8 @@ def build_markdown_report(catalog: Dict[str, Any]) -> str:
         lines.extend([
             f"## {title}",
             "",
-            "| # | BOM Parçası | Handout Orijinali | Seçilen Stoktaki Ürün | Durum | Mağaza | Tutar | Stok |",
-            "| :---: | :--- | :--- | :--- | :---: | :--- | :---: | :---: |",
+            "| # | BOM Parçası | Handout Orijinali | Seçilen Stoktaki Ürün | Durum | Mağaza | Adet (Min) | Tutar | Stok |",
+            "| :---: | :--- | :--- | :--- | :---: | :--- | :---: | :---: | :---: |",
         ])
         for idx, slot in enumerate(slots_for_topology(catalog["slots"], topo), 1):
             key = plan["chosen"].get(slot["id"])
@@ -366,10 +429,12 @@ def build_markdown_report(catalog: Dict[str, Any]) -> str:
                 continue
             o = offer_idx[key]
             status = f"⇄ ALT (T{o['tier']})" if o["is_alternative"] else "✅ ORİJİNAL"
+            min_note = f" (min {o['min_order']})" if o.get("min_order", 1) > 1 else ""
+            qty_txt = f"{o['packs_min']}×{min_note}"
             lines.append(
                 f"| {idx} | **{slot['name_tr']}** | {slot['original_spec']} | "
                 f"[{o['name']}]({o['url']}) | {status} | {o['store_name']} | "
-                f"**{o['line_total_min_tl']:.2f} TL** | {o['stock']} |"
+                f"{qty_txt} | **{o['line_total_min_tl']:.2f} TL** | {o['stock']} |"
             )
         lines.append("")
 
@@ -398,7 +463,9 @@ def main() -> int:
             except Exception:
                 cache[(st_id, q)] = []
 
-    offers_by_slot: Dict[str, List[Dict[str, Any]]] = {}
+    # 1. Aşama: adayları topla (detay sayfası min/step taraması öncesi mağaza başına en fazla 12 aday)
+    candidates_by_slot: Dict[str, List[Dict[str, Any]]] = {}
+    unique_detail_targets: Dict[Tuple[str, str], str] = {}
     for slot in BOM_SLOTS:
         dedup: Dict[Tuple[str, str], Dict[str, Any]] = {}
         for store in STORES:
@@ -412,12 +479,79 @@ def main() -> int:
                     if prev is None or matched["tier"] < prev["tier"]:
                         dedup[key] = matched
 
-        kept: List[Dict[str, Any]] = []
+        pre_kept: List[Dict[str, Any]] = []
         for store in STORES:
             st_offers = [o for o in dedup.values() if o["store_id"] == store["id"]]
             st_offers.sort(key=lambda o: (o["line_total_min_tl"], o["tier"], o["price_tl"]))
             chosen_keys = set()
             selected: List[Dict[str, Any]] = []
+            for tier in (0, 1, 2):
+                for o in [x for x in st_offers if x["tier"] == tier][:3]:
+                    k = (o["store_id"], o["product_id"])
+                    if k not in chosen_keys:
+                        chosen_keys.add(k)
+                        selected.append(o)
+            for o in st_offers:
+                if len(selected) >= 12:
+                    break
+                k = (o["store_id"], o["product_id"])
+                if k not in chosen_keys:
+                    chosen_keys.add(k)
+                    selected.append(o)
+            pre_kept.extend(selected)
+            for o in selected:
+                unique_detail_targets[(o["store_id"], o["product_id"])] = o["url"]
+
+        candidates_by_slot[slot["id"]] = pre_kept
+
+    # 2. Aşama: benzersiz ürün detay sayfalarından canlı min/step değerlerini çek
+    print(f"Detay min/step taranıyor: {len(unique_detail_targets)} benzersiz ürün sayfası...")
+    min_step_cache: Dict[Tuple[str, str], Tuple[int, int]] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+        f_map = {
+            pool.submit(fetch_detail_min_step, url, pid, ctx): (st_id, pid)
+            for (st_id, pid), url in unique_detail_targets.items()
+        }
+        for fut in concurrent.futures.as_completed(f_map):
+            key = f_map[fut]
+            try:
+                min_step_cache[key] = fut.result()
+            except Exception:
+                min_step_cache[key] = (1, 1)
+
+    min_gt1_count = sum(1 for (mo, _st) in min_step_cache.values() if mo > 1)
+    print(f"  min_order > 1 tespit edilen ürün sayısı: {min_gt1_count}")
+
+    # 3. Aşama: gerçek min/step tutarlarını hesapla, stoku yetmeyenleri ele, en iyi 8'i sakla
+    offers_by_slot: Dict[str, List[Dict[str, Any]]] = {}
+    for slot in BOM_SLOTS:
+        recomputed: List[Dict[str, Any]] = []
+        for o in candidates_by_slot[slot["id"]]:
+            mo, st = min_step_cache.get((o["store_id"], o["product_id"]), (1, 1))
+            packs_min = compute_order_units(o["qty_min"], o["pack_size"], mo, st)
+            packs_rec = compute_order_units(o["qty_rec"], o["pack_size"], mo, st)
+            in_stock_real = o["stock"] >= packs_min
+            if not in_stock_real:
+                continue
+            recomputed.append(
+                {
+                    **o,
+                    "min_order": mo,
+                    "order_step": st,
+                    "packs_min": packs_min,
+                    "packs_rec": packs_rec,
+                    "line_total_min_tl": round(packs_min * o["price_tl"], 2),
+                    "line_total_rec_tl": round(packs_rec * o["price_tl"], 2),
+                    "in_stock": True,
+                }
+            )
+
+        kept: List[Dict[str, Any]] = []
+        for store in STORES:
+            st_offers = [o for o in recomputed if o["store_id"] == store["id"]]
+            st_offers.sort(key=lambda o: (o["line_total_min_tl"], o["tier"], o["price_tl"]))
+            chosen_keys = set()
+            selected = []
             for tier in (0, 1, 2):
                 for o in [x for x in st_offers if x["tier"] == tier][:2]:
                     k = (o["store_id"], o["product_id"])
@@ -436,7 +570,7 @@ def main() -> int:
         kept.sort(key=lambda o: (o["line_total_min_tl"], o["tier"], o["price_tl"]))
         offers_by_slot[slot["id"]] = kept
         st_count = len({o["store_id"] for o in kept})
-        best_txt = f"{kept[0]['line_total_min_tl']:.2f} TL ({kept[0]['store_name']})" if kept else "YOK"
+        best_txt = f"{kept[0]['line_total_min_tl']:.2f} TL ({kept[0]['store_name']}, min {kept[0]['min_order']})" if kept else "YOK"
         print(f"  [{slot['topology'][:6]:6s}] {slot['id']:13s}: {len(kept):2d} teklif, {st_count} mağaza | En ucuz: {best_txt}")
 
     cv_path = DATA_DIR / "circuit_verification.json"

@@ -392,9 +392,12 @@
       const st = state.catalog.stores.find((s) => s.id === o.store_id);
       const packs = linePacks(o);
       const qtyNeed = lineQty(o);
+      const minNote = (o.min_order > 1 || o.order_step > 1)
+        ? `<br><span class="muted" style="color:var(--alt);font-weight:600;">Min sipariş: ${o.min_order}${o.order_step > 1 ? ` (+${o.order_step} katları)` : ''}</span>`
+        : '';
       const pkgText = o.pack_size > 1
-        ? `${packs} paket (${o.pack_size}'li)<br><span class="muted">İhtiyaç: ${qtyNeed} ad.</span>`
-        : `${packs} adet<br><span class="muted">Stok: ${o.stock}</span>`;
+        ? `${packs} paket (${o.pack_size}'li)<br><span class="muted">İhtiyaç: ${qtyNeed} ad.</span>${minNote}`
+        : `${packs} adet<br><span class="muted">Stok: ${o.stock}</span>${minNote}`;
       const altBadge = o.is_alternative
         ? `<span class="status-badge alt">⇄ ALTERNATİF (T${o.tier})</span>`
         : `<span class="status-badge orig">✅ ORİJİNAL</span>`;
@@ -624,6 +627,7 @@
               <span class="store-tag">${esc(o.store_name)}</span>
               <span class="muted">Stok: ${o.stock}</span>
               ${o.pack_size > 1 ? `<span class="muted">${o.pack_size}'li paket</span>` : ''}
+              ${(o.min_order > 1 || o.order_step > 1) ? `<span class="muted" style="color:var(--alt);font-weight:600;">Min: ${o.min_order}${o.order_step > 1 ? ` (adım ${o.order_step})` : ''}</span>` : ''}
             </div>
             <a href="${esc(o.url)}" target="_blank" rel="noopener" style="font-weight:700;">${esc(o.name)}</a>
             <div class="muted" style="margin-top:3px;">${esc(o.replacement_note_tr)}</div>
