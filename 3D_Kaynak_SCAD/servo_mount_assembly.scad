@@ -225,7 +225,7 @@ module bracket_base() {
             translate([base_x_max - 4.5, 0, plate_t - eps])
                 rotate([0, 0, 90])
                     linear_extrude(height=0.6 + eps)
-                        mbb_text_2d(4.2);
+                        mbb_text_2d(3.0);
         }
 
         // --- LIGHTWEIGHTING CUTS (100% support-free!) ---
@@ -307,13 +307,13 @@ module bracket_base() {
         translate([(x_motor_back + x_motor_face)/2, -motor_tower_w/2 + 0.6, 21.5])
             rotate([90, 0, 0])
                 linear_extrude(height=0.6 + eps)
-                    mbb_text_2d(4.2);
+                    mbb_text_2d(3.0);
 
         // Bottom face (Z=0) under motor end (mirrored so it reads right-side-up when flipped)
         translate([x_motor_back - 4.0, 0, -eps])
             mirror([1, 0, 0])
                 linear_extrude(height=0.4 + eps)
-                    mbb_text_2d(5.5);
+                    mbb_text_2d(3.8);
     }
 }
 
@@ -347,7 +347,7 @@ module clamp_cap(cap_l, cap_w, recess_w, recess_depth=0.5) {
         translate([0, 0, cap_t - 1.2 - 0.5])
             rotate([0, 0, 90])
                 linear_extrude(height=0.5 + eps)
-                    mbb_text_2d(3.2);
+                    mbb_text_2d(2.3);
     }
 }
 
@@ -472,7 +472,7 @@ module coupler_vertical() {
         translate([coupler_od/2 - 0.55, 0, pot_engage + coupler_trans + n20_engage/2])
             rotate([90, 0, 90])
                 linear_extrude(height=1.2)
-                    mbb_text_2d(3.2);
+                    mbb_text_2d(2.3);
     }
 }
 
@@ -517,7 +517,7 @@ module protractor_dial_flat() {
         translate([0, y_axis_local + 15.5, -eps])
             mirror([1, 0, 0])
                 linear_extrude(height=0.4 + eps)
-                    mbb_text_2d(4.0);
+                    mbb_text_2d(2.8);
         }
 
         // Raised degree tick marks on front face (+Z) for high visual contrast
@@ -535,7 +535,7 @@ module protractor_dial_flat() {
         translate([-16.0, 13.5, dial_t - eps])
             rotate([0, 0, 90])
                 linear_extrude(height=0.8 + eps)
-                    mbb_text_2d(3.0);
+                    mbb_text_2d(2.2);
     }
 }
 
