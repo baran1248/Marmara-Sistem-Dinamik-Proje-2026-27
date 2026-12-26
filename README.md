@@ -2,8 +2,6 @@
 
 Marmara Üniversitesi **ME3021 Sistem Dinamiği** dersi kapsamında hazırlanan analog **P / PD Pozisyon Servo** donanım kurulumu, **3D interaktif görselleştirme** ve **kumpas doğrulamalı 3D baskı** dosyaları.
 
-%%&&> **Tasarım & 3D Model İmzası:** **Mert Baran Bila (`MBB`)** — Tüm 3D baskı STL/SCAD parçaları ve 3D interaktif görselleştirme **`MBB`** kabartmalı/oymalı imzasını taşır.
-
 ### Canlı 3D İnteraktif Servo & Breadboard Rehberi
 Hiçbir şey indirmeden tarayıcıdan doğrudan açıp 360° döndür, istediğin parçaya tıkla, kumpas ölçülerini ve delik bağlantılarını gör, `+90°` basamak yanıtını canlı osiloskopta izle:
 
